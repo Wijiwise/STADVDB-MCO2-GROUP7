@@ -1,0 +1,69 @@
+﻿services:
+  node1-central:
+    image: mariadb:11.4
+    container_name: node1-central
+    environment:
+      MARIADB_ROOT_PASSWORD: rootpass
+      MARIADB_DATABASE: sakila_mco2_db
+    ports:
+      - "3306:3306"
+    volumes:
+      - node1_data:/var/lib/mysql
+      - ./mco2.sql:/docker-entrypoint-initdb.d/01-mco2.sql:ro
+    networks:
+      - mco2-net
+    healthcheck:
+      test: ["CMD-SHELL", "mariadb-admin ping -h 127.0.0.1 -uroot -prootpass --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  node2-shard-a:
+    image: mariadb:11.4
+    container_name: node2-shard-a
+    environment:
+      MARIADB_ROOT_PASSWORD: rootpass
+      MARIADB_DATABASE: sakila_mco2_db
+    ports:
+      - "3307:3306"
+    volumes:
+      - node2_data:/var/lib/mysql
+      - ./sql/shard_a.sql:/docker-entrypoint-initdb.d/01-shard-a.sql:ro
+    networks:
+      - mco2-net
+    healthcheck:
+      test: ["CMD-SHELL", "mariadb-admin ping -h 127.0.0.1 -uroot -prootpass --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  node3-shard-b:
+    image: mariadb:11.4
+    container_name: node3-shard-b
+    environment:
+      MARIADB_ROOT_PASSWORD: rootpass
+      MARIADB_DATABASE: sakila_mco2_db
+    ports:
+      - "3308:3306"
+    volumes:
+      - node3_data:/var/lib/mysql
+      - ./sql/shard_b.sql:/docker-entrypoint-initdb.d/01-shard-b.sql:ro
+    networks:
+      - mco2-net
+    healthcheck:
+      test: ["CMD-SHELL", "mariadb-admin ping -h 127.0.0.1 -uroot -prootpass --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+networks:
+  mco2-net:
+    driver: bridge
+
+volumes:
+  node1_data:
+  node2_data:
+  node3_data:
