@@ -6,7 +6,7 @@
       MARIADB_ROOT_PASSWORD: rootpass
       MARIADB_DATABASE: sakila_mco2_db
     ports:
-      - "3306:3306"
+      - "3309:3306"
     volumes:
       - node1_data:/var/lib/mysql
       - ./mco2.sql:/docker-entrypoint-initdb.d/01-mco2.sql:ro

@@ -3,9 +3,9 @@
 ## Overview
 Local 3-node homogeneous distributed database using Docker Compose and MariaDB 11.4. All nodes use the same engine/version and schema (`sakila_mco2_db.inventory_item`).
 
-- `node1-central` (hera): all 20,000 rows from `mco2.sql`
-- `node2-shard-a` (artemis): Shard A, 10,000 rows
-- `node3-shard-b` (athena): Shard B, 10,000 rows
+- `node1-central` (hera): all 20,000 rows from `mco2.sql`, `localhost:3309`
+- `node2-shard-a` (artemis): Shard A, 10,000 rows, `localhost:3307`
+- `node3-shard-b` (athena): Shard B, 10,000 rows, `localhost:3308`
 
 ## Files
 - `mco2.sql` - original full dataset/schema (20,000 rows). **Not modified except fixing DB name typo to `sakila_mco2_db`.**
@@ -32,12 +32,12 @@ Disjointness basis: the seed ranges do not overlap. Because `item_id` is `AUTO_I
 ## Docker Setup
 Shared network: `mco2-net`  
 Persistent volumes: `node1_data`, `node2_data`, `node3_data`  
-Ports (host -> container 3306): `3306`, `3307`, `3308`
+Ports (host -> container 3306): `3309`, `3307`, `3308`
 
 ### Connection Details (for teammates)
 | Node | Container | Host | Port | User | Password | Database |
 |---|---|---:|---:|---|---|---|
-| Central/Hera | `node1-central` | `localhost` | `3306` | `root` | `rootpass` | `sakila_mco2_db` |
+| Central/Hera | `node1-central` | `localhost` | `3309` | `root` | `rootpass` | `sakila_mco2_db` |
 | Shard A/Artemis | `node2-shard-a` | `localhost` | `3307` | `root` | `rootpass` | `sakila_mco2_db` |
 | Shard B/Athena | `node3-shard-b` | `localhost` | `3308` | `root` | `rootpass` | `sakila_mco2_db` |
 
