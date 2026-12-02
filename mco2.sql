@@ -1,6 +1,7 @@
 CREATE DATABASE IF NOT EXISTS sakila_mco2_db;
 USE sakila_mco2_db;
 
+DROP TABLE IF EXISTS replication_meta;
 DROP TABLE IF EXISTS inventory_item;
 
 CREATE TABLE inventory_item (
@@ -11,9 +12,16 @@ CREATE TABLE inventory_item (
     status VARCHAR(20) NOT NULL DEFAULT 'AVAILABLE'
 ) ENGINE=InnoDB;
 
--- Insert ~20k seed rows
-INSERT INTO inventory_item (film_id, store_id, quantity, status)
+CREATE TABLE replication_meta (
+    item_id INT PRIMARY KEY,
+    version INT NOT NULL DEFAULT 0,
+    origin TINYINT NOT NULL DEFAULT 0,
+    deleted TINYINT(1) NOT NULL DEFAULT 0
+) ENGINE=InnoDB;
+
+INSERT INTO inventory_item (item_id, film_id, store_id, quantity, status)
 SELECT
+    n + 1 AS item_id,
     ((n % 1000) + 1) AS film_id,
     ((n % 2) + 1) AS store_id,
     CASE WHEN n % 10 = 0 THEN 0 ELSE (n % 50) + 1 END AS quantity,
@@ -29,4 +37,5 @@ FROM (
     CROSS JOIN (SELECT 0 AS n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
           UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) d
     CROSS JOIN (SELECT 0 AS n UNION ALL SELECT 1) e
-) nums;
+) nums
+ORDER BY n;
