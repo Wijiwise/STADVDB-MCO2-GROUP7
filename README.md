@@ -1,4 +1,4 @@
-﻿# STADVDB MCO2 - 3-Node Homogeneous Distributed DB (MariaDB)
+# STADVDB MCO2 - 3-Node Homogeneous Distributed DB (MariaDB)
 
 ## Overview
 Local 3-node homogeneous distributed database using Docker Compose and MariaDB 11.4. All nodes use the same engine/version and schema (`sakila_mco2_db.inventory_item`).
@@ -9,8 +9,10 @@ Local 3-node homogeneous distributed database using Docker Compose and MariaDB 1
 
 ## Files
 - `mco2.sql` - original full dataset/schema (20,000 rows). **Not modified except fixing DB name typo to `sakila_mco2_db`.**
-- `sql/shard_a.sql` - Shard A init script (generated from same seed logic)
-- `sql/shard_b.sql` - Shard B init script (generated from same seed logic)
+- `sql/shard_a.sql` - Shard A init script (`store_id = 1`)
+- `sql/shard_b.sql` - Shard B init script (`store_id = 2`)
+- `ddb/` - Python replication and concurrency layer (Member 2)
+- `requirements.txt` - Python dependencies
 - `compose.yaml` - 3-service Docker Compose setup
 
 ## Schema
@@ -23,11 +25,13 @@ Table: `inventory_item` (`ENGINE=InnoDB`)
 - `status VARCHAR(20) NOT NULL DEFAULT 'AVAILABLE'`
 
 ## Shard Split Rule (Disjoint, Exact)
-The dataset in `mco2.sql` is generated from a deterministic seed key `n` in `[0, 19999]` (20,000 rows), in order:
-- **Shard A (`node2-shard-a`)**: `n IN [0, 9999]` → 10,000 rows
-- **Shard B (`node3-shard-b`)**: `n IN [10000, 19999]` → 10,000 rows
+Fragmentation criterion: `store_id`.
+- **Shard A (`node2-shard-a`)**: `store_id = 1` (odd `item_id`) -> 10,000 rows
+- **Shard B (`node3-shard-b`)**: `store_id = 2` (even `item_id`) -> 10,000 rows
 
-Disjointness basis: the seed ranges do not overlap. Because `item_id` is `AUTO_INCREMENT` per node and each shard is loaded independently, shard disjointness is defined by the **seed-key partition** used to generate rows (not by `item_id` values across nodes). This yields exactly `10,000 + 10,000 = 20,000` with zero overlap in source seed keys.
+`item_id` is explicit and identical on the central node and the owning shard (`item_id = n + 1` for seed key `n`). Shards never overlap, and shard A + shard B = central (20,000 rows). New rows get their `item_id` on the owning shard (odd on Node 2, even on Node 3) and are replicated to central with the same `item_id`.
+
+`replication_meta(item_id, version, origin, deleted)` exists on every node and holds per-item replication state (not part of the 5 data columns).
 
 ## Docker Setup
 Shared network: `mco2-net`  
@@ -98,3 +102,4 @@ docker compose -f compose.yaml up -d
 - `mco2.sql` is used directly for `node1-central` via Docker init mount.
 - Shard files are derived from the same deterministic generator as `mco2.sql`, split by seed ranges.
 - All nodes are homogeneous: MariaDB 11.4, same schema, same credentials/database name.
+
