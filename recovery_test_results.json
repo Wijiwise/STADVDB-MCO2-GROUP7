@@ -1,0 +1,122 @@
+[
+  {
+    "case": "Case 1 (Shard -> Central Replication Failure)",
+    "run": 1,
+    "origin_node": 2,
+    "item_id": 1,
+    "new_quantity": 501,
+    "central_queue_pending": 1,
+    "duration_ms": 248.19,
+    "passed": true
+  },
+  {
+    "case": "Case 2 (Central Node Recovery & Catch-up)",
+    "run": 1,
+    "replayed": 1,
+    "remaining": 0,
+    "consistent": true,
+    "duration_ms": 3440.28,
+    "passed": true
+  },
+  {
+    "case": "Case 3 (Central -> Shard Replication Failure)",
+    "run": 1,
+    "target_shard": 2,
+    "item_id": 1,
+    "new_quantity": 801,
+    "shard_queue_pending": 1,
+    "failover_read_served_by": 1,
+    "duration_ms": 343.61,
+    "passed": true
+  },
+  {
+    "case": "Case 4 (Shard Node Recovery & Catch-up)",
+    "run": 1,
+    "recovered_shard": 2,
+    "replayed": 1,
+    "remaining": 0,
+    "consistent": true,
+    "duration_ms": 231.29,
+    "passed": true
+  },
+  {
+    "case": "Case 1 (Shard -> Central Replication Failure)",
+    "run": 2,
+    "origin_node": 3,
+    "item_id": 2,
+    "new_quantity": 502,
+    "central_queue_pending": 1,
+    "duration_ms": 206.31,
+    "passed": true
+  },
+  {
+    "case": "Case 2 (Central Node Recovery & Catch-up)",
+    "run": 2,
+    "replayed": 1,
+    "remaining": 0,
+    "consistent": true,
+    "duration_ms": 223.28,
+    "passed": true
+  },
+  {
+    "case": "Case 3 (Central -> Shard Replication Failure)",
+    "run": 2,
+    "target_shard": 3,
+    "item_id": 2,
+    "new_quantity": 802,
+    "shard_queue_pending": 1,
+    "failover_read_served_by": 1,
+    "duration_ms": 327.17,
+    "passed": true
+  },
+  {
+    "case": "Case 4 (Shard Node Recovery & Catch-up)",
+    "run": 2,
+    "recovered_shard": 3,
+    "replayed": 1,
+    "remaining": 0,
+    "consistent": true,
+    "duration_ms": 216.4,
+    "passed": true
+  },
+  {
+    "case": "Case 1 (Shard -> Central Replication Failure)",
+    "run": 3,
+    "origin_node": 2,
+    "item_id": 1,
+    "new_quantity": 503,
+    "central_queue_pending": 1,
+    "duration_ms": 238.23,
+    "passed": true
+  },
+  {
+    "case": "Case 2 (Central Node Recovery & Catch-up)",
+    "run": 3,
+    "replayed": 1,
+    "remaining": 0,
+    "consistent": true,
+    "duration_ms": 229.46,
+    "passed": true
+  },
+  {
+    "case": "Case 3 (Central -> Shard Replication Failure)",
+    "run": 3,
+    "target_shard": 2,
+    "item_id": 1,
+    "new_quantity": 803,
+    "shard_queue_pending": 1,
+    "failover_read_served_by": 1,
+    "duration_ms": 328.47,
+    "passed": true
+  },
+  {
+    "case": "Case 4 (Shard Node Recovery & Catch-up)",
+    "run": 3,
+    "recovered_shard": 2,
+    "replayed": 1,
+    "remaining": 0,
+    "consistent": true,
+    "duration_ms": 218.73,
+    "passed": true
+  }
+]
