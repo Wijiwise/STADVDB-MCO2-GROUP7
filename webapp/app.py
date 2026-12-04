@@ -2,6 +2,8 @@
 import os
 
 import pymysql
+import ngrok
+
 from flask import Flask, jsonify, render_template, request
 
 from ddb import config, nodes, replication, scenarios
@@ -11,6 +13,15 @@ from . import router
 from .router import recovery
 
 app = Flask(__name__)
+
+
+def connect_ngrok():
+    port = int(os.getenv("APP_PORT", "8080"))
+    forwarder = ngrok.forward(f"localhost:{port}", authtoken_from_env=True, domain="octagon-unshaved-uninjured.ngrok-free.dev")
+    print(f"Available at: {forwarder.url()}")
+
+
+connect_ngrok()
 
 
 @app.errorhandler(Exception)
@@ -146,4 +157,4 @@ def simulate(case):
 
 
 if __name__ == "__main__":
-    app.run(host=os.getenv("APP_HOST", "0.0.0.0"), port=int(os.getenv("APP_PORT", "5000")), threaded=True)
+    app.run(host=os.getenv("APP_HOST", "0.0.0.0"), port=int(os.getenv("APP_PORT", "8080")), threaded=True)
