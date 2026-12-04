@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STADVDB MCO2 – Distributed Inventory</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1c2330;--mut:#6b7585;--line:#dfe3ea;--acc:#2f5bea;--ok:#1f9d55;--bad:#d64545;--warn:#c98a00}
+@media(prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1b1f27;--fg:#e6e9ef;--mut:#8f99aa;--line:#2c3340;--acc:#6c8cff;--ok:#43c383;--bad:#ff7070;--warn:#e0b040}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,sans-serif}
+header{padding:14px 20px;border-bottom:1px solid var(--line);background:var(--card)}header h1{margin:0;font-size:17px}header small{color:var(--mut)}
+main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;padding:16px 20px;max-width:1400px;margin:auto}
+@media(max-width:950px){main{grid-template-columns:1fr}}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:16px}
+h2{margin:0 0 10px;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+table{width:100%;border-collapse:collapse}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--mut);font-weight:600}
+.scroll{overflow-x:auto}
+input,select,button{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+input{width:90px}button{cursor:pointer;background:var(--card)}button.p{background:var(--acc);border-color:var(--acc);color:#fff}button.d{color:var(--bad)}
+button:hover{filter:brightness(1.08)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.row label{color:var(--mut);font-size:12px}
+.node{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-bottom:8px}.node b{margin-right:6px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.up{background:var(--ok)}.down{background:var(--bad)}
+.tag{font-size:11px;padding:1px 6px;border-radius:10px;border:1px solid var(--line);color:var(--mut)}.tag.w{color:var(--warn);border-color:var(--warn)}
+#log{max-height:330px;overflow:auto;font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap}#log div{border-bottom:1px solid var(--line);padding:3px 0}
+.err{color:var(--bad)}.good{color:var(--ok)}pre{margin:6px 0 0;font-size:12px;overflow:auto;max-height:260px}
+</style>
+</head>
+<body>
+<header><h1>Distributed Inventory <small>— 3-node MariaDB · sharded on store_id (1→Node 2, 2→Node 3) · Node 1 = full copy</small></h1></header>
+<main>
+<div>
+  <section>
+    <h2>Records</h2>
+    <div class="row">
+      <label>store</label><select id="fStore"><option value="">all</option><option>1</option><option>2</option></select>
+      <label>film_id</label><input id="fFilm" type="number" min="1">
+      <label>status</label><input id="fStatus" placeholder="AVAILABLE">
+      <label>item_id</label><input id="fItem" type="number" min="1">
+      <button class="p" onclick="page=0;load()">Search</button><button onclick="resetFilters()">Reset</button>
+    </div>
+    <div class="scroll"><table><thead><tr><th>item_id</th><th>film_id</th><th>store</th><th>quantity</th><th>status</th><th>owner</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="row" style="margin-top:10px"><button onclick="go(-1)">‹ Prev</button><button onclick="go(1)">Next ›</button><span id="pageInfo" class="tag"></span><span id="served" class="tag"></span></div>
+  </section>
+  <section>
+    <h2>Insert record</h2>
+    <div class="row">
+      <label>film_id</label><input id="iFilm" type="number" value="1" min="1">
+      <label>store</label><select id="iStore"><option>1</option><option>2</option></select>
+      <label>quantity</label><input id="iQty" type="number" value="10" min="0">
+      <label>status</label><input id="iStatus" value="AVAILABLE">
+      <button class="p" onclick="insertItem()">Insert</button>
+    </div>
+  </section>
+  <section>
+    <h2>Edit record <span id="editId" class="tag">none selected</span></h2>
+    <div class="row">
+      <label>film_id</label><input id="eFilm" type="number" min="1">
+      <label>quantity</label><input id="eQty" type="number" min="0">
+      <label>status</label><input id="eStatus">
+      <button class="p" onclick="saveEdit()">Save</button>
+    </div>
+    <small style="color:var(--mut)">store_id is the fragmentation key and can't be edited (it would move the row between shards).</small>
+  </section>
+</div>
+<div>
+  <section>
+    <h2>Nodes <button style="float:right" onclick="refreshStatus()">↻</button></h2>
+    <div id="nodes"></div>
+    <div class="row"><label>Isolation level</label>
+      <select id="iso" onchange="setIso()">{% for l in isolation_levels %}<option>{{ l }}</option>{% endfor %}</select></div>
+  </section>
+  <section>
+    <h2>Concurrency simulation</h2>
+    <div class="row"><label>item_id</label><input id="sItem" type="number" value="1" min="1"><label>hold (s)</label><input id="sHold" type="number" value="1" step="0.5" min="0"></div>
+    <div class="row">
+      <button onclick="sim(1)">Case 1: reads</button>
+      <button onclick="sim(2)">Case 2: read + write</button>
+      <button onclick="sim(3)">Case 3: write + write</button>
+    </div>
+    <div id="simOut"></div>
+  </section>
+  <section><h2>Activity log <button style="float:right" onclick="logEl.innerHTML=''">clear</button></h2><div id="log"></div></section>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id), logEl=$('log'), LIMIT=20, NODE={2:'Node 2',3:'Node 3',1:'Node 1'};
+let page=0,total=0,editing=null;
+const owner=id=>id%2?2:3;
+function log(msg,cls=''){const d=document.createElement('div');d.className=cls;d.textContent=new Date().toLocaleTimeString()+'  '+msg;logEl.prepend(d)}
+async function api(method,url,body){
+  const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){log(`${method} ${url} → ${r.status} ${j.error||''}`,'err');const e=new Error(j.error||r.status);e.data=j;throw e}
+  return j}
+function repl(res){return (res.replication||[]).map(x=>`${NODE[x.target]}:${x.status}`).join(', ')}
+function routeNote(res){return (res.failover?' [FAILOVER] ':' ')+'origin '+NODE[res.origin]+(res.replication?' → replication '+repl(res):'')}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+async function load(){
+  const q=new URLSearchParams({limit:LIMIT,offset:page*LIMIT});
+  const item=$('fItem').value;
+  try{
+    if(item){ // point lookup routed by item_id
+      const r=await api('GET','/api/items/'+item);
+      render([r.row],1,[r.served_by],r.failover);
+    }else{
+      if($('fStore').value)q.set('store_id',$('fStore').value);
+      if($('fFilm').value)q.set('film_id',$('fFilm').value);
+      if($('fStatus').value)q.set('status',$('fStatus').value);
+      const r=await api('GET','/api/items?'+q);
+      render(r.rows,r.total,r.served_by,r.failover);
+    }
+  }catch(e){ if(!item) render([],0,[],false); else render([],0,[],false)}
+}
+function render(rows,t,served,fo){
+  total=t;
+  $('rows').innerHTML=rows.map(r=>`<tr><td>${r.item_id}</td><td>${r.film_id}</td><td>${r.store_id}</td><td>${r.quantity}</td><td>${esc(r.status)}</td>
+   <td><span class="tag">${NODE[owner(r.item_id)]}</span></td>
+   <td><button onclick='pick(${JSON.stringify(r)})'>Edit</button> <button class="d" onclick="del(${r.item_id})">Delete</button></td></tr>`).join('')||'<tr><td colspan=7>No rows</td></tr>';
+  const pages=Math.max(1,Math.ceil(total/LIMIT));
+  $('pageInfo').textContent=`page ${page+1}/${pages} · ${total} rows`;
+  const s=$('served');s.textContent='read from '+(served.map(n=>NODE[n]).join(' + ')||'—')+(fo?' (failover)':'');s.className='tag'+(fo?' w':'');
+}
+function go(d){const p=page+d;if(p<0||p*LIMIT>=total)return;page=p;load()}
+function resetFilters(){['fStore','fFilm','fStatus','fItem'].forEach(i=>$(i).value='');page=0;load()}
+function pick(r){editing=r.item_id;$('editId').textContent='item '+r.item_id+' (store '+r.store_id+')';$('eFilm').value=r.film_id;$('eQty').value=r.quantity;$('eStatus').value=r.status;$('sItem').value=r.item_id}
+async function saveEdit(){
+  if(!editing)return log('select a record first','err');
+  const res=await api('PUT','/api/items/'+editing,{film_id:$('eFilm').value,quantity:$('eQty').value,status:$('eStatus').value});
+  log(`UPDATE item ${editing}:`+routeNote(res));load();refreshStatus()}
+async function del(id){
+  if(!confirm('Delete item '+id+'?'))return;
+  const res=await api('DELETE','/api/items/'+id);log(`DELETE item ${id}:`+routeNote(res));load();refreshStatus()}
+async function insertItem(){
+  const res=await api('POST','/api/items',{film_id:$('iFilm').value,store_id:$('iStore').value,quantity:$('iQty').value,status:$('iStatus').value});
+  log(`INSERT item ${res.op.item_id} (store ${$('iStore').value}):`+routeNote(res));load();refreshStatus()}
+
+async function refreshStatus(){
+  try{
+    const s=await api('GET','/api/status');$('iso').value=s.isolation;
+    $('nodes').innerHTML=Object.entries(s.nodes).map(([n,i])=>`<div class="node">
+      <span class="dot ${i.up?'up':'down'}"></span><b>Node ${n}</b>${i.name}
+      ${i.simulated_down?'<span class="tag w">simulated crash</span>':''}
+      ${i.pending?`<span class="tag w">${i.pending} pending writes</span>`:''}
+      <div style="color:var(--mut)">${i.up?i.rows+' rows':esc(i.reason||'down')}</div>
+      <div class="row" style="margin:6px 0 0">
+        <button class="d" onclick="crash(${n})" ${i.simulated_down?'disabled':''}>Crash</button>
+        <button onclick="recoverNode(${n})" ${i.simulated_down||i.pending?'':'disabled'}>Recover</button></div></div>`).join('')
+  }catch(e){}}
+async function crash(n){await api('POST',`/api/nodes/${n}/crash`);log(`Node ${n} crashed (simulated)`,'err');refreshStatus();load()}
+async function recoverNode(n){const r=await api('POST',`/api/nodes/${n}/recover`);
+  log(`Node ${n} recovered; replayed ${r.catch_up.replayed}, ${r.catch_up.remaining} remaining`,'good');refreshStatus();load()}
+async function setIso(){const r=await api('POST','/api/isolation',{level:$('iso').value});log('isolation level → '+r.isolation)}
+
+async function sim(c){
+  $('simOut').innerHTML='<small>running…</small>';
+  try{
+    const r=await api('POST','/api/simulate/'+c,{item_id:$('sItem').value,hold:$('sHold').value});
+    const cons=r.after.consistent;
+    const txs=r.transactions.map(t=>{const s=t.spec;
+      return `T${t.index+1} ${s.action}@${NODE[s.node]} ${t.started}s→${t.finished}s ${t.error?'<span class=err>'+esc(t.error)+'</span>':'ok'}`}).join('<br>');
+    $('simOut').innerHTML=`<div>${txs}</div><div style="margin-top:6px">Final state: <b class="${cons?'good':'err'}">${cons===null?'unknown (node down)':cons?'consistent':'DIVERGED'}</b></div><pre>${esc(JSON.stringify(r,null,1))}</pre>`;
+    log(`Simulation case ${c} on item ${$('sItem').value}: ${cons?'consistent':cons===null?'unknown':'DIVERGED'}`,cons?'good':'err');
+    load();
+  }catch(e){$('simOut').innerHTML=`<span class=err>${esc(e.message)}</span>`}}
+
+load();refreshStatus();setInterval(refreshStatus,5000);
+</script>
+</body></html>

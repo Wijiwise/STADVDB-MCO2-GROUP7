@@ -103,3 +103,18 @@ docker compose -f compose.yaml up -d
 - Shard files are derived from the same deterministic generator as `mco2.sql`, split by seed ranges.
 - All nodes are homogeneous: MariaDB 11.4, same schema, same credentials/database name.
 
+
+## Web app (Member 4)
+```powershell
+pip install -r requirements.txt
+python -m webapp.app          # run from the repo root; http://localhost:5000
+```
+Env vars: `APP_HOST`, `APP_PORT`, plus the existing `NODE{1,2,3}_HOST/PORT/USER/PASSWORD/DB` from `ddb/config.py` (point these at the cloud VMs when deployed).
+
+- `webapp/router.py` - application-level sharding/routing and failover. Reads by `item_id`/`store_id` go to the owning shard (fallback: central); unfiltered lists go to central (fallback: merge of both shards). Update/delete commit on the owning shard and replicate to central; if the shard is down they fail over to central and the shard's copy is queued. Insert needs the owning shard (it allocates `item_id`).
+- `webapp/app.py` - REST API + simulation endpoints (`/api/nodes/<n>/crash|recover`, `/api/simulate/<1|2|3>`, `/api/isolation`).
+- `webapp/templates/index.html` - UI (CRUD, node status, crash/recover, Case 1-3 runner, activity log).
+
+### Contract with Member 3 (`ddb/recovery.py`)
+The app uses `ddb.recovery` if present, else `webapp/recovery_stub.py` (in-memory placeholder). Required API:
+`enqueue(target_node, op, exc)` (registered via `replication.set_failure_handler`), `pending(node_id=None)` (int for one node, `{node: count}` for all), `catch_up(node_id)` -> `{"node", "replayed", "remaining"}`.
