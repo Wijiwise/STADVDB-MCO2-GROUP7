@@ -1,0 +1,15 @@
+=== STADVDB MCO2 Failure & Recovery Test Suite (2026-12-04T15:40:21.948203+00:00) ===
+[PASS] Run 1 | Case 1 (Shard -> Central Replication Failure) | 228.6 ms
+[PASS] Run 1 | Case 2 (Central Node Recovery & Catch-up) | 230.31 ms
+[PASS] Run 1 | Case 3 (Central -> Shard Replication Failure) | 312.65 ms
+[PASS] Run 1 | Case 4 (Shard Node Recovery & Catch-up) | 269.82 ms
+[PASS] Run 2 | Case 1 (Shard -> Central Replication Failure) | 209.53 ms
+[PASS] Run 2 | Case 2 (Central Node Recovery & Catch-up) | 213.04 ms
+[PASS] Run 2 | Case 3 (Central -> Shard Replication Failure) | 331.28 ms
+[PASS] Run 2 | Case 4 (Shard Node Recovery & Catch-up) | 209.69 ms
+[PASS] Run 3 | Case 1 (Shard -> Central Replication Failure) | 226.61 ms
+[PASS] Run 3 | Case 2 (Central Node Recovery & Catch-up) | 202.31 ms
+[PASS] Run 3 | Case 3 (Central -> Shard Replication Failure) | 307.22 ms
+[PASS] Run 3 | Case 4 (Shard Node Recovery & Catch-up) | 219.81 ms
+
+All 12 test executions passed! Detailed logs saved to recovery_test_results.json

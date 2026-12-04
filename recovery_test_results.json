@@ -6,7 +6,7 @@
     "item_id": 1,
     "new_quantity": 501,
     "central_queue_pending": 1,
-    "duration_ms": 248.19,
+    "duration_ms": 228.6,
     "passed": true
   },
   {
@@ -15,7 +15,7 @@
     "replayed": 1,
     "remaining": 0,
     "consistent": true,
-    "duration_ms": 3440.28,
+    "duration_ms": 230.31,
     "passed": true
   },
   {
@@ -26,7 +26,7 @@
     "new_quantity": 801,
     "shard_queue_pending": 1,
     "failover_read_served_by": 1,
-    "duration_ms": 343.61,
+    "duration_ms": 312.65,
     "passed": true
   },
   {
@@ -36,7 +36,7 @@
     "replayed": 1,
     "remaining": 0,
     "consistent": true,
-    "duration_ms": 231.29,
+    "duration_ms": 269.82,
     "passed": true
   },
   {
@@ -46,7 +46,7 @@
     "item_id": 2,
     "new_quantity": 502,
     "central_queue_pending": 1,
-    "duration_ms": 206.31,
+    "duration_ms": 209.53,
     "passed": true
   },
   {
@@ -55,7 +55,7 @@
     "replayed": 1,
     "remaining": 0,
     "consistent": true,
-    "duration_ms": 223.28,
+    "duration_ms": 213.04,
     "passed": true
   },
   {
@@ -66,7 +66,7 @@
     "new_quantity": 802,
     "shard_queue_pending": 1,
     "failover_read_served_by": 1,
-    "duration_ms": 327.17,
+    "duration_ms": 331.28,
     "passed": true
   },
   {
@@ -76,7 +76,7 @@
     "replayed": 1,
     "remaining": 0,
     "consistent": true,
-    "duration_ms": 216.4,
+    "duration_ms": 209.69,
     "passed": true
   },
   {
@@ -86,7 +86,7 @@
     "item_id": 1,
     "new_quantity": 503,
     "central_queue_pending": 1,
-    "duration_ms": 238.23,
+    "duration_ms": 226.61,
     "passed": true
   },
   {
@@ -95,7 +95,7 @@
     "replayed": 1,
     "remaining": 0,
     "consistent": true,
-    "duration_ms": 229.46,
+    "duration_ms": 202.31,
     "passed": true
   },
   {
@@ -106,7 +106,7 @@
     "new_quantity": 803,
     "shard_queue_pending": 1,
     "failover_read_served_by": 1,
-    "duration_ms": 328.47,
+    "duration_ms": 307.22,
     "passed": true
   },
   {
@@ -116,7 +116,7 @@
     "replayed": 1,
     "remaining": 0,
     "consistent": true,
-    "duration_ms": 218.73,
+    "duration_ms": 219.81,
     "passed": true
   }
 ]
