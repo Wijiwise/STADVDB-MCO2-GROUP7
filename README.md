@@ -107,9 +107,18 @@ docker compose -f compose.yaml up -d
 ## Web app (Member 4)
 ```powershell
 pip install -r requirements.txt
-python -m webapp.app          # run from the repo root; http://localhost:5000
+python -m webapp.app          # run from the repo root; http://localhost:8080
 ```
-Env vars: `APP_HOST`, `APP_PORT`, plus the existing `NODE{1,2,3}_HOST/PORT/USER/PASSWORD/DB` from `ddb/config.py` (point these at the cloud VMs when deployed).
+Env vars: `APP_HOST`, `APP_PORT` (default `8080`), plus the existing `NODE{1,2,3}_HOST/PORT/USER/PASSWORD/DB` from `ddb/config.py` (point these at the cloud VMs when deployed).
+
+### Deploy with ngrok
+Expose the local web app via the configured ngrok domain (requires `ngrok` Python SDK and a valid authtoken):
+```powershell
+cd "C:\Users\Acer\Desktop\STADVDB\STADVDB MCO2"
+$env:NGROK_AUTHTOKEN="<YOUR_NEW_TOKEN>"
+python -m webapp.app
+```
+The app starts Flask on `APP_PORT` (default `8080`) and opens an ngrok tunnel to the same port. Keep this running in the same PowerShell session so the token is available to the process.
 
 - `webapp/router.py` - application-level sharding/routing and failover. Reads by `item_id`/`store_id` go to the owning shard (fallback: central); unfiltered lists go to central (fallback: merge of both shards). Update/delete commit on the owning shard and replicate to central; if the shard is down they fail over to central and the shard's copy is queued. Insert needs the owning shard (it allocates `item_id`).
 - `webapp/app.py` - REST API + simulation endpoints (`/api/nodes/<n>/crash|recover`, `/api/simulate/<1|2|3>`, `/api/isolation`).
